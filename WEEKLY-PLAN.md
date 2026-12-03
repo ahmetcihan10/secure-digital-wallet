@@ -13,10 +13,11 @@ Bu belge, **Güvenli Dijital Cüzdan Mimarisi** projesinin **Week 01–12** aras
 #### Week 01 — Proje Kurulumu ve Dokümantasyon Merkezi
 
 - [x] **H3.1.1** Kök dizin yapılandırma dosyalarının oluşturulması (`.gitignore`, `.editorconfig`, `global.json`)
-- [ ] **H3.1.2** Merkezi dokümantasyon setinin (10 Markdown dosyası) hazırlanması
-- [ ] **H3.1.3** **Docker Compose (Çoklu Konteyner Yöneticisi)** geliştirme ortamı şablonu ve `.env.example` dosyasının hazırlanması
-- [ ] **H3.1.4** .NET 10 **Solution (Çözüm)** ve **Clean Architecture (Temiz Mimari)** proje iskeletinin kurulması
-- [ ] **H3.1.5** Week 01 doğrulama ve **Branch (Dal)** gözden geçirmesi
+- [x] **H3.1.2** Merkezi dokümantasyon setinin (10 Markdown dosyası) hazırlanması
+- [x] **H3.1.3** .NET 10 **Solution (Çözüm)** (`DigitalWallet.sln`) ve **Clean Architecture (Temiz Mimari)** proje iskeletinin kurulması
+- [x] **H3.1.4** **Central Package Management (Merkezi Paket Yönetimi)** (`Directory.Packages.props`) kurulumu ve derleme/test doğrulaması
+- [x] **H3.1.5** **Docker Compose (Çoklu Konteyner Yöneticisi)** altyapı dosyası (`docker/docker-compose.infra.yml`), `.env.example` ve yerel `.env` kurulumu
+- [x] **H3.1.6** Week 01 doğrulama ve **Branch (Dal)** kapanış hazırlığı
 
 #### Week 02 — Temel Alan Modeli ve Altyapı Bağlantıları
 
