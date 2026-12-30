@@ -1,8 +1,8 @@
-
 using System;
 using DigitalWallet.API.Logging;
 using DigitalWallet.API.Middleware;
 using DigitalWallet.Application.Common.Interfaces;
+using DigitalWallet.Domain.Exceptions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,12 +28,15 @@ try
 
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddSingleton<ICorrelationContextAccessor, CorrelationContextAccessor>();
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+    builder.Services.AddProblemDetails();
     builder.Services.AddOpenApi();
 
     var app = builder.Build();
 
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
+    app.UseExceptionHandler();
 
     if (app.Environment.IsDevelopment())
     {
@@ -63,6 +66,24 @@ try
                 correlationId = correlationContextAccessor.CorrelationId
             });
         });
+
+        // H3.2.3 Doğrulama Uç Noktası (Yalnızca Development ortamında aktiftir)
+
+        app.MapGet("/api/v1/diagnostics/error-test", (HttpContext context) =>
+  {
+      var kind = context.Request.Query["kind"].ToString().ToLowerInvariant();
+
+      return kind switch
+      {
+          "notfound" => throw new NotFoundException("Wallet", "w-100"),
+          "forbidden" => throw new ForbiddenException(),
+          "unauthorized" => throw new UnauthorizedException(),
+          "conflict" => throw new ConcurrencyException(),
+          "domain" => throw new DomainException("Yetersiz bakiye."),
+          _ => throw new Exception("Yapay 500 sunucu hatası testi.")
+      };
+  });
+
     }
 
     app.UseHttpsRedirection();

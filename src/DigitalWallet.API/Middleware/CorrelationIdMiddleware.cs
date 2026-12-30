@@ -1,21 +1,13 @@
-using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Serilog.Context;
 
 namespace DigitalWallet.API.Middleware;
 
-public sealed class CorrelationIdMiddleware
+public sealed class CorrelationIdMiddleware(RequestDelegate next)
 {
     public const string CorrelationIdHeaderName = "X-Correlation-ID";
     private const int MaxCorrelationIdLength = 64;
-
-    private readonly RequestDelegate _next;
-
-    public CorrelationIdMiddleware(RequestDelegate next)
-    {
-        _next = next;
-    }
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -32,7 +24,7 @@ public sealed class CorrelationIdMiddleware
 
         using (LogContext.PushProperty("CorrelationId", correlationId))
         {
-            await _next(context);
+            await next(context);
         }
     }
 
@@ -47,6 +39,6 @@ public sealed class CorrelationIdMiddleware
             }
         }
 
-        return Guid.NewGuid().ToString();
+        return System.Guid.NewGuid().ToString();
     }
 }
