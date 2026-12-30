@@ -1,5 +1,8 @@
+
 using System;
 using DigitalWallet.API.Logging;
+using DigitalWallet.API.Middleware;
+using DigitalWallet.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,18 +26,23 @@ try
         .Enrich.FromLogContext()
         .Enrich.With<SensitiveDataMaskingEnricher>());
 
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddSingleton<ICorrelationContextAccessor, CorrelationContextAccessor>();
     builder.Services.AddOpenApi();
 
     var app = builder.Build();
 
+    app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
 
     if (app.Environment.IsDevelopment())
     {
         app.MapOpenApi();
 
-        // H3.2.1 Doğrulama Uç Noktası (Yalnızca Development ortamında aktiftir)
-        app.MapGet("/api/v1/diagnostics/log-test", (ILogger<Program> logger) =>
+        // H3.2.1 & H3.2.2 Doğrulama Uç Noktası (Yalnızca Development ortamında aktiftir)
+        app.MapGet("/api/v1/diagnostics/log-test", (
+            ILogger<Program> logger,
+            ICorrelationContextAccessor correlationContextAccessor) =>
         {
             var samplePayload = new
             {
@@ -49,7 +57,11 @@ try
                 samplePayload,
                 "direct-secret-token");
 
-            return Results.Ok(new { message = "Test logu üretildi. Seq panelini (http://localhost:5341) kontrol edin." });
+            return Results.Ok(new
+            {
+                message = "Test logu üretildi. Seq panelini (http://localhost:5341) kontrol edin.",
+                correlationId = correlationContextAccessor.CorrelationId
+            });
         });
     }
 
