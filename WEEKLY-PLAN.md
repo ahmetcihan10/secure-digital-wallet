@@ -126,4 +126,4 @@ Bu belge, **Güvenli Dijital Cüzdan Mimarisi (`secure-digital-wallet`)** projes
 - [ ] **H3.12.2:** Uçtan uca (E2E) senaryolar, eşzamanlı transfer yük/stres testi ve muhasebe mutabakat kontrolü
 - [ ] **H3.12.3:** Kapsamlı güvenlik denetimi (gizli anahtar taraması, log maskeleme, Rate Limiting, IDOR, RBAC, Ledger immutability)
 - [ ] **H3.12.4:** Final `README.md` + `docs/*` tamamlama, `develop` → `main` birleştirmesi ve `v1.0.0` sürüm etiketi
-```[cite: 11, 12]
+
