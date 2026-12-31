@@ -19,10 +19,10 @@ Bu belge, **Güvenli Dijital Cüzdan Mimarisi (`secure-digital-wallet`)** projes
 - **Çalışma Dalı:** `feature/w02-observability` *(Aktif)*
 - [x] **H3.2.1:** Serilog yapılandırması, Seq log sunucusu bağlantısı ve hassas veri maskeleme (`SensitiveDataMaskingEnricher`)
 - [x] **H3.2.2:** Uçtan uca işlem takibi için `CorrelationIdMiddleware` (İlişkilendirme Kimliği) ve `ICorrelationContextAccessor`
-- [ ] **H3.2.3:** `IExceptionHandler` ile merkezi hata yönetimi ve RFC 7807 `ProblemDetails` (Standart Hata Kartı + `correlationId`)
-- [ ] **H3.2.4:** MediatR `ValidationBehavior` (Doğrulama) ve `LoggingBehavior` (Süre/Loglama) CQRS pipeline'ları
-- [ ] **H3.2.5:** Swagger/OpenAPI dokümantasyonu ve PostgreSQL + RabbitMQ `/health` (Sistem Sağlığı) kontrolleri
-- [ ] **H3.2.6:** Unit (Birim) testler, Seq doğrulaması, `TASKS.md` güncellemesi ve `develop` birleştirmesi
+- [x] **H3.2.3:** `IExceptionHandler` ile merkezi hata yönetimi ve RFC 7807 `ProblemDetails` (Standart Hata Kartı + `correlationId`)
+- [x] **H3.2.4:** MediatR `ValidationBehavior` (Doğrulama) ve `LoggingBehavior` (Süre/Loglama) CQRS pipeline'ları
+- [x] **H3.2.5:** Swagger/OpenAPI dokümantasyonu ve PostgreSQL + RabbitMQ `/health` (Sistem Sağlığı) kontrolleri
+- [x] **H3.2.6:** Unit (Birim) testler, Seq doğrulaması, `TASKS.md` güncellemesi ve `develop` birleştirmesi
 
 ---
 

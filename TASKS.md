@@ -50,7 +50,7 @@ Bu dosya, projedeki aktif ve yaklaşan görevlerin tek merkezden takip edilmesi 
 
 Aşağıdaki fazlar Week 01 tamamlandıktan sonra sırayla ayrıntılandırılacaktır:
 
-- [ ] **Week 02:** Domain varlıkları, Docker konteyner doğrulaması, **Correlation ID (İlişkilendirme Kimliği)** ve merkezi hata yönetimi
+- [x] **Week 02:** Domain varlıkları, Docker konteyner doğrulaması, **Correlation ID (İlişkilendirme Kimliği)** ve merkezi hata yönetimi
 - [ ] **Week 03–04:** EF Core 10 veritabanı şeması, kimlik doğrulama ve cüzdan yönetimi
 - [ ] **Week 05–06:** **Immutable Double-Entry Ledger (Sonradan Değiştirilemeyen Çift Kayıtlı Muhasebe Defteri)**, **Pessimistic Locking (Kötümser Kilitleme)** ve **Idempotency (Aynı İsteğin Tekrarlanmasına Karşı Koruma)**
 - [ ] **Week 07–08:** **Outbox Pattern (Giden Kutusu Deseni)**, RabbitMQ tüketicileri ve **DLQ (Dead Letter Queue — Ölü Mektup Kuyruğu)**
