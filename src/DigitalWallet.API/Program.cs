@@ -9,6 +9,8 @@ using DigitalWallet.Application;
 using DigitalWallet.Application.Common.Interfaces;
 using DigitalWallet.Application.Diagnostics;
 using DigitalWallet.Domain.Exceptions;
+using DigitalWallet.Infrastructure;
+using DigitalWallet.Infrastructure.Persistence.Seed;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -36,6 +38,7 @@ try
         .Enrich.With<SensitiveDataMaskingEnricher>());
 
     builder.Services.AddApplication();
+    builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddSingleton<ICorrelationContextAccessor, CorrelationContextAccessor>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -52,6 +55,14 @@ try
     }
 
     var app = builder.Build();
+
+    if (app.Environment.IsDevelopment())
+    {
+        // H3.3.5 Idempotent seed: Admin kullanıcısı + SYS-SETTLEMENT-TRY sistem cüzdanı (yalnızca Development)
+        await using var seedScope = app.Services.CreateAsyncScope();
+        var seeder = seedScope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
+        await seeder.SeedAsync();
+    }
 
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
@@ -147,7 +158,7 @@ try
 
     app.Run();
 }
-catch (Exception ex)
+catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "DigitalWallet.API beklenmedik bir hata ile sonlandı.");
 }
