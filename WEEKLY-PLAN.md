@@ -16,7 +16,7 @@ Bu belge, **Güvenli Dijital Cüzdan Mimarisi (`secure-digital-wallet`)** projes
 - [x] **H3.1.6:** Build/test doğrulaması, `Domain` sıfır bağımlılık kontrolü ve `develop` birleştirmesi
 
 ### Week 02 — Gözlemlenebilirlik (Observability), Hata Yönetimi ve API İskeleti (`#2`)
-- **Çalışma Dalı:** `feature/w02-observability` *(Aktif)*
+- **Çalışma Dalı:** `feature/w02-observability` *(develop dalına birleştirildi)*
 - [x] **H3.2.1:** Serilog yapılandırması, Seq log sunucusu bağlantısı ve hassas veri maskeleme (`SensitiveDataMaskingEnricher`)
 - [x] **H3.2.2:** Uçtan uca işlem takibi için `CorrelationIdMiddleware` (İlişkilendirme Kimliği) ve `ICorrelationContextAccessor`
 - [x] **H3.2.3:** `IExceptionHandler` ile merkezi hata yönetimi ve RFC 7807 `ProblemDetails` (Standart Hata Kartı + `correlationId`)
@@ -29,13 +29,13 @@ Bu belge, **Güvenli Dijital Cüzdan Mimarisi (`secure-digital-wallet`)** projes
 ## Faz 2: Veritabanı, Kimlik Doğrulama ve Güvenlik
 
 ### Week 03 — Domain Modelleme, EF Core 10 Konfigürasyonu ve Veritabanı Şeması (`#3`)
-- **Çalışma Dalı:** `feature/w03-domain-database`
-- [ ] **H3.3.1:** Temel Domain soyutlamaları (`BaseEntity`, `IAggregateRoot`, `IDomainEvent`) ve `Money` / `Currency` Value Object'leri
-- [ ] **H3.3.2:** `User` ve `Wallet` entity'lerinin iş kurallarıyla (`Credit`, `Debit`, `Freeze`, `Activate`) kodlanması
-- [ ] **H3.3.3:** `Transaction`, değiştirilemez (immutable) `LedgerEntry`, `IdempotencyRecord`, `OutboxMessage` ve `FraudLog` entity'leri
-- [ ] **H3.3.4:** EF Core 10 `ApplicationDbContext` ve Fluent API yapılandırması (`NUMERIC(18,4)`, `CHECK (is_system_wallet = true OR balance >= 0)`, `xmin`)
-- [ ] **H3.3.5:** İlk Code-First Migration (`InitialCreate`) ve System Settlement Wallet (Sistem Takas Cüzdanı) seed verisi
-- [ ] **H3.3.6:** Domain birim testleri, `docs/DATABASE.md` güncellemesi ve `develop` birleştirmesi
+- **Çalışma Dalı:** `feature/w03-domain-database` *(Aktif)*
+- [x] **H3.3.1:** Temel Domain soyutlamaları (`BaseEntity`, `IAggregateRoot`, `IDomainEvent`) ve `Money` / `Currency` Value Object'leri
+- [x] **H3.3.2:** `User` ve `Wallet` entity'lerinin iş kurallarıyla (`Credit`, `Debit`, `Freeze`, `Activate`) kodlanması
+- [x] **H3.3.3:** `Transaction`, değiştirilemez (immutable) `LedgerEntry`, `IdempotencyRecord`, `OutboxMessage` ve `FraudLog` entity'leri
+- [x] **H3.3.4:** EF Core 10 `ApplicationDbContext` ve Fluent API yapılandırması (`NUMERIC(18,4)`, `CHECK (is_system_wallet = true OR balance >= 0)`, `xmin`)
+- [x] **H3.3.5:** İlk Code-First Migration (`InitialCreate`) ve System Settlement Wallet (Sistem Takas Cüzdanı) seed verisi
+- [x] **H3.3.6:** Domain birim testleri, `docs/DATABASE.md` güncellemesi ve `develop` birleştirmesi
 
 ### Week 04 — Kimlik Doğrulama (JWT & RBAC), Cüzdan Yönetimi ve API Güvenliği (`#4`)
 - **Çalışma Dalı:** `feature/w04-auth-wallet-security`

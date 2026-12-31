@@ -1,23 +1,30 @@
 # Veritabanı Tasarımı (DATABASE)
 
-Bu belge, **Güvenli Dijital Cüzdan Mimarisi** projesinde kullanılan PostgreSQL tablolarını, aralarındaki ilişkileri ve finansal veriyi koruyan temel veritabanı kurallarını sade Türkçe ile özetler.
+Bu belge, **Güvenli Dijital Cüzdan Mimarisi** projesinde **EF Core 10 (Entity Framework Core — Nesne-İlişkisel Eşleme Çatısı)** ve **PostgreSQL 16** üzerinde oluşturulan gerçek veritabanı şemasını, kolon tiplerini, kısıtlamaları, indeksleri ve başlangıç verilerini sade Türkçe ile açıklar.
 
-Tüm finansal işlemler **ACID (Atomiklik, Tutarlılık, İzolasyon ve Kalıcılık — Veritabanı Güvenilirlik İlkeleri)** güvencesi altında yürütülür ve tutarlar kayan noktalı yuvarlama hatasını önlemek için yüksek hassasiyetli `DECIMAL / NUMERIC` tipinde saklanır.
+Tüm finansal işlemler **ACID (Atomiklik, Tutarlılık, İzolasyon ve Kalıcılık — Veritabanı Güvenilirlik İlkeleri)** güvencesi altında yürütülür. Tüm tablo ve kolon adları `snake_case` (küçük harf ve alt çizgi) standardına uyar:
+
+- **Birincil Anahtarlar (PK — Primary Key):** Tüm tablolarda `UUID` (`Guid`).
+- **Parasal Değerler:** Kayan noktalı yuvarlama hatasını önlemek için `NUMERIC(18,4)` (en fazla 4 ondalık basamak).
+- **Risk Skorları:** `0.0000`–`1.0000` aralığı için `NUMERIC(5,4)`.
+- **Tarih ve Saatler:** Her zaman UTC (Eşgüdümlü Evrensel Zaman) olarak `TIMESTAMPTZ` (`timestamp with time zone`).
+- **Enum (Sabit Değer Listesi) Alanları:** Okunabilirlik için `VARCHAR(32)` metin formatında saklanır.
+- **Migration (Şema Göçü) Geçmişi:** EF Core tarafından `__ef_migrations_history` tablosunda tutulur.
 
 ---
 
 ## Tablo Özeti
 
-| Tablo Adı | Türkçe Karşılığı | Temel Görevi |
-| --- | --- | --- |
-| `users` | Kullanıcılar | Sistem kullanıcılarının hesap ve kimlik bilgilerini saklar. |
-| `wallets` | Cüzdanlar | Kullanıcı cüzdanlarını, bakiyelerini ve sistem takas cüzdanını tutar. |
-| `transactions` | Finansal İşlemler | Para yatırma, çekme ve transfer işlemlerinin üst kaydını tutar. |
-| `ledger_entries` | Muhasebe Defteri Kayıtları | Her işlemin borç/alacak satırlarını sonradan değiştirilemez biçimde saklar. |
-| `idempotency_records` | Tekrarlı İstek Kayıtları | Aynı isteğin birden fazla kez işlenmesini engeller ve ilk yanıtı saklar. |
-| `outbox_messages` | Giden Kutusu Mesajları | Mesaj kuyruğuna güvenle gönderilecek olayları bekletir. |
-| `processed_messages` | İşlenmiş Mesajlar | Mesaj tüketicilerinin aynı olayı ikinci kez işlemesini önler. |
-| `fraud_logs` | Dolandırıcılık Denetim Kayıtları | Her işlem için ML risk skorunu, kararını ve yedek plan durumunu kaydeder. |
+| Tablo Adı | Türkçe Karşılığı | Temel Görevi | Durum |
+| --- | --- | --- | --- |
+| `users` | Kullanıcılar | Sistem kullanıcılarının hesap, rol ve yenileme belirteci bilgilerini saklar. | Aktif (`InitialCreate`) |
+| `wallets` | Cüzdanlar | Kullanıcı cüzdanlarını, bakiyelerini ve sistem takas cüzdanını tutar. | Aktif (`InitialCreate`) |
+| `transactions` | Finansal İşlemler | Para yatırma, çekme ve transfer işlemlerinin üst kaydını tutar. | Aktif (`InitialCreate`) |
+| `ledger_entries` | Muhasebe Defteri Kayıtları | Her işlemin borç/alacak satırlarını sonradan değiştirilemez biçimde saklar. | Aktif (`InitialCreate`) |
+| `idempotency_records` | Tekrarlı İstek Kayıtları | Aynı isteğin birden fazla kez işlenmesini engeller ve ilk yanıtı saklar. | Aktif (`InitialCreate`) |
+| `outbox_messages` | Giden Kutusu Mesajları | Mesaj kuyruğuna güvenle gönderilecek olayları bekletir. | Aktif (`InitialCreate`) |
+| `fraud_logs` | Dolandırıcılık Denetim Kayıtları | Her işlem için makine öğrenmesi risk skorunu, kararını ve yedek plan durumunu kaydeder. | Aktif (`InitialCreate`) |
+| `processed_messages` | İşlenmiş Mesajlar | Mesaj tüketicilerinin aynı olayı ikinci kez işlemesini önler. | Planlı (Week 08) |
 
 ---
 
@@ -25,62 +32,191 @@ Tüm finansal işlemler **ACID (Atomiklik, Tutarlılık, İzolasyon ve Kalıcıl
 
 ### 1. `users` (Kullanıcılar)
 
-Sisteme kayıtlı gerçek kullanıcıların temel bilgilerini tutar.
+Sisteme kayıtlı kullanıcıların ve yöneticilerin kimlik bilgilerini tutar.
 
-- **Temel Alanlar:** `id` (**PK — Primary Key / Birincil Anahtar**), `email` (benzersiz), `password_hash` (şifrelenmiş parola özeti), `full_name`, `is_active`, `created_at`, `updated_at`.
-- **Kural:** Parolalar asla düz metin olarak saklanmaz; güçlü bir özetleme algoritmasıyla korunur.
+| Kolon | Tip | Kısıtlar / Notlar |
+| --- | --- | --- |
+| `id` | `UUID` | **PK** (`pk_users`) |
+| `email` | `VARCHAR(256)` | `NOT NULL`, **UNIQUE (Benzersiz)** indeks (`ux_users_email`), küçük harfe normalize edilir |
+| `password_hash` | `VARCHAR(512)` | `NOT NULL`, asla düz metin saklanmaz |
+| `full_name` | `VARCHAR(200)` | `NOT NULL` |
+| `role` | `VARCHAR(32)` | `NOT NULL` (`User`, `Admin`) |
+| `is_active` | `BOOLEAN` | `NOT NULL` |
+| `refresh_token` | `VARCHAR(512)` | Nullable (Boş bırakılabilir) |
+| `refresh_token_expires_at` | `TIMESTAMPTZ` | Nullable, UTC |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, UTC |
+| `updated_at` | `TIMESTAMPTZ` | Nullable, UTC |
+
+---
 
 ### 2. `wallets` (Cüzdanlar)
 
 Kullanıcıların parasını tutan hesapları ve sistem genelindeki para giriş/çıkışını dengeleyen **System Settlement Wallet (Sistem Takas Cüzdanı)** kaydını barındırır.
 
-- **Temel Alanlar:** `id` (PK), `user_id` (**FK — Foreign Key / Yabancı Anahtar**, sistem cüzdanı için boş olabilir), `currency` (para birimi, örn. `TRY`), `balance` (güncel bakiye), `is_system_wallet` (sistem takas cüzdanı mı?), `status`, `created_at`, `updated_at`.
-- **Kritik Bütünlük Kısıtı:**
+| Kolon | Tip | Kısıtlar / Notlar |
+| --- | --- | --- |
+| `id` | `UUID` | **PK** (`pk_wallets`) |
+| `user_id` | `UUID` | `NOT NULL`, **FK (Foreign Key — Yabancı Anahtar)** → `users(id)` (`ON DELETE RESTRICT`) |
+| `wallet_number` | `VARCHAR(32)` | `NOT NULL`, UNIQUE indeks (`ux_wallets_wallet_number`) |
+| `currency_code` | `VARCHAR(3)` | `NOT NULL`, ISO-4217 kodu (`TRY`, `USD`, `EUR`) |
+| `balance` | `NUMERIC(18,4)` | `NOT NULL` |
+| `status` | `VARCHAR(32)` | `NOT NULL` (`Active`, `Frozen`, `Closed`) |
+| `is_system_wallet` | `BOOLEAN` | `NOT NULL`, varsayılan `false` |
+| `xmin` | `xid` (sistem kolonu) | PostgreSQL **Optimistic Concurrency Token (İyimser Eşzamanlılık Belirteci)** — EF Core `RowVersion` alanına eşlenir |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, UTC |
+| `updated_at` | `TIMESTAMPTZ` | Nullable, UTC |
+
+- **Kritik Bütünlük Kısıtı (`ck_wallets_balance_non_negative`):**
   ```sql
   CHECK (is_system_wallet = true OR balance >= 0)
   ```
-- **Neden Bu Kural Var?** Normal kullanıcı cüzdanlarının bakiyesi uygulama hatası olsa bile veritabanı düzeyinde asla sıfırın altına düşemez. Öte yandan dış dünyadan sisteme para yatırıldığında (örneğin banka havalesiyle cüzdana +100 TL eklendiğinde), **Double-Entry Ledger (Çift Kayıtlı Muhasebe Defteri)** dengesini sağlamak için karşılık tutar sistem takas cüzdanından düşülür; bu nedenle yalnızca `is_system_wallet = true` olan cüzdan negatif bakiye taşıyabilir.
+- **Neden Bu Kural Var?** Normal kullanıcı cüzdanlarının bakiyesi uygulama hatası olsa bile veritabanı düzeyinde asla sıfırın altına düşemez. Öte yandan dış dünyadan sisteme para yatırıldığında, **Double-Entry Ledger (Çift Kayıtlı Muhasebe Defteri)** dengesini sağlamak için karşılık tutar sistem takas cüzdanından düşülür; bu nedenle yalnızca `is_system_wallet = true` olan cüzdan negatif bakiye taşıyabilir.
+- **Eşzamanlılık Koruması (`xmin`):** Aynı cüzdan satırı iki eşzamanlı işlem tarafından güncellenmek istendiğinde PostgreSQL `xmin` değeri uyuşmaz; `ApplicationDbContext` bu durumu `ConcurrencyException` (HTTP `409 Conflict`) olarak üst katmana iletir.
+
+---
 
 ### 3. `transactions` (Finansal İşlemler)
 
 Her para yatırma (`Deposit`), para çekme (`Withdraw`) veya transfer (`Transfer`) eyleminin özet kaydıdır.
 
-- **Temel Alanlar:** `id` (PK), `reference_code` (benzersiz işlem numarası), `type` (işlem türü), `source_wallet_id` (kaynak cüzdan), `target_wallet_id` (hedef cüzdan), `amount` (tutar, `> 0`), `currency`, `status` (durum: beklemede, tamamlandı, reddedildi), `description`, `correlation_id`, `created_at`.
+| Kolon | Tip | Kısıtlar / Notlar |
+| --- | --- | --- |
+| `id` | `UUID` | **PK** (`pk_transactions`) |
+| `idempotency_key` | `UUID` | `NOT NULL`, UNIQUE indeks (`ux_transactions_idempotency_key`) |
+| `source_wallet_id` | `UUID` | Nullable, FK → `wallets(id)` (`ON DELETE RESTRICT`) |
+| `target_wallet_id` | `UUID` | Nullable, FK → `wallets(id)` (`ON DELETE RESTRICT`) |
+| `amount` | `NUMERIC(18,4)` | `NOT NULL`, `> 0` |
+| `currency_code` | `VARCHAR(3)` | `NOT NULL` (`TRY`, `USD`, `EUR`) |
+| `type` | `VARCHAR(32)` | `NOT NULL` (`Deposit`, `Withdraw`, `Transfer`) |
+| `status` | `VARCHAR(32)` | `NOT NULL` (`Pending`, `Completed`, `Failed`, `Rejected`, `PendingReview`) |
+| `description` | `VARCHAR(500)` | Nullable |
+| `fraud_score` | `NUMERIC(5,4)` | Nullable (`0.0000` – `1.0000`) |
+| `correlation_id` | `VARCHAR(64)` | `NOT NULL`, **Correlation ID (İlişkilendirme Kimliği)** |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, UTC |
+| `updated_at` | `TIMESTAMPTZ` | Nullable, UTC |
+
+---
 
 ### 4. `ledger_entries` (Muhasebe Defteri Kayıtları — Değiştirilemez)
 
-Sistemdeki her kuruşun hareketini kanıtlayan **Immutable (Sonradan Değiştirilemeyen)** muhasebe satırlarıdır.
+Sistemdeki her kuruşun hareketini kanıtlayan **Immutable (Sonradan Değiştirilemeyen)** muhasebe satırlarıdır. Domain sınıfı `BaseEntity` sınıfından türemez ve `updated_at` kolonu içermez.
 
-- **Temel Alanlar:** `id` (PK), `transaction_id` (FK -> `transactions`), `wallet_id` (FK -> `wallets`), `entry_type` (`DEBIT` — Borç / Çıkış veya `CREDIT` — Alacak / Giriş), `amount` (`> 0`), `balance_after` (işlem sonrası cüzdan bakiyesi), `created_at`.
-- **Değiştirilemezlik Kuralı:** Bu tabloda asla `UPDATE` veya `DELETE` yapılmaz. Her finansal işlem için toplam `DEBIT` tutarı toplam `CREDIT` tutarına eşit olmalıdır. Hatalı bir işlem düzeltilmek istenirse eski satır silinmez, yeni bir ters kayıt (reversal) eklenir.
+| Kolon | Tip | Kısıtlar / Notlar |
+| --- | --- | --- |
+| `id` | `UUID` | **PK** (`pk_ledger_entries`) |
+| `transaction_id` | `UUID` | `NOT NULL`, FK → `transactions(id)` (`ON DELETE RESTRICT`) |
+| `wallet_id` | `UUID` | `NOT NULL`, FK → `wallets(id)` (`ON DELETE RESTRICT`) |
+| `entry_type` | `VARCHAR(32)` | `NOT NULL` (`Debit` — Borç / Çıkış, `Credit` — Alacak / Giriş) |
+| `amount` | `NUMERIC(18,4)` | `NOT NULL`, `> 0` |
+| `balance_after` | `NUMERIC(18,4)` | `NOT NULL` (işlem sonrası cüzdan bakiyesi) |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, UTC |
+
+- **Değiştirilemezlik Kuralı:** Bu tabloda asla `UPDATE` veya `DELETE` yapılmaz. Her finansal işlem için toplam `Debit` tutarı toplam `Credit` tutarına eşit olmalıdır. Hatalı bir işlem düzeltilmek istenirse eski satır silinmez, yeni bir ters kayıt (reversal) eklenir.
+
+---
 
 ### 5. `idempotency_records` (Tekrarlı İstek Kayıtları)
 
 **Idempotency (Aynı İsteğin Tekrarlanmasına Karşı Koruma)** mekanizmasının veri deposudur.
 
-- **Temel Alanlar:** `id` (PK), `idempotency_key` (istemcinin gönderdiği benzersiz anahtar), `user_id` (isteği yapan kullanıcı), `request_hash` (istek gövdesinin özeti), `status_code` (ilk dönen HTTP durum kodu), `response_body` (ilk dönen yanıt), `created_at`, `expires_at`.
-- **Kural:** Aynı kullanıcı aynı `idempotency_key` ile isteği tekrarlarsa işlem yeniden yürütülmez; daha önce saklanan yanıt doğrudan geri döndürülür. Aynı anahtar farklı bir içerikle (`request_hash` uyuşmazlığı) gönderilirse çakışma hatası verilir.
+| Kolon | Tip | Kısıtlar / Notlar |
+| --- | --- | --- |
+| `key` | `UUID` | **PK** (`pk_idempotency_records`) — istemcinin gönderdiği anahtar |
+| `user_id` | `UUID` | `NOT NULL`, FK → `users(id)` (`ON DELETE RESTRICT`) |
+| `request_hash` | `VARCHAR(64)` | `NOT NULL`, istek gövdesinin özeti |
+| `status` | `VARCHAR(32)` | `NOT NULL` (`InProgress`, `Completed`, `Failed`) |
+| `response_status_code` | `INTEGER` | Nullable, ilk dönen HTTP durum kodu |
+| `response_body` | `TEXT` | Nullable (gövdesiz HTTP yanıtlarını da desteklemek için `TEXT`) |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, UTC |
+| `expires_at` | `TIMESTAMPTZ` | `NOT NULL`, UTC |
+
+---
 
 ### 6. `outbox_messages` (Giden Kutusu Mesajları)
 
 **Outbox Pattern (Giden Kutusu Deseni)** kapsamında, **RabbitMQ (Mesaj Aracısı)** sistemine aktarılacak olayların geçici ama güvenli bekleme tablosudur.
 
-- **Temel Alanlar:** `id` (PK — mesaj kimliği), `event_type` (olay türü, örn. `TransferCompleted`), `payload` (**JSONB — Yapısal Metin Formatı** mesaj içeriği), `correlation_id`, `occurred_at` (oluşma zamanı), `processed_at` (kuyruğa gönderilme zamanı, gönderilmediyse `NULL`), `retry_count`, `last_error`.
-- **Çalışma Şekli:** Arka plan işçisi gönderilmemiş kayıtları `FOR UPDATE SKIP LOCKED` sorgusuyla okuyarak birden fazla işçi çalışsa bile aynı mesajın çakışmadan yayınlanmasını sağlar.
+| Kolon | Tip | Kısıtlar / Notlar |
+| --- | --- | --- |
+| `id` | `UUID` | **PK** (`pk_outbox_messages`) |
+| `type` | `VARCHAR(256)` | `NOT NULL`, olay türü adı |
+| `payload` | `JSONB` | `NOT NULL`, **JSONB (İkili Yapısal Metin Formatı)** olay verisi |
+| `correlation_id` | `VARCHAR(64)` | `NOT NULL` |
+| `occurred_on` | `TIMESTAMPTZ` | `NOT NULL`, UTC |
+| `processed_on` | `TIMESTAMPTZ` | Nullable, UTC (henüz gönderilmediyse `NULL`) |
+| `retry_count` | `INTEGER` | `NOT NULL` |
+| `next_retry_at` | `TIMESTAMPTZ` | Nullable, UTC |
+| `error` | `TEXT` | Nullable, son hata açıklaması |
 
-### 7. `processed_messages` (İşlenmiş Mesajlar)
+- **Partial Index (Kısmi İndeks):** Arka plan işçisinin yalnızca işlenmemiş mesajları hızlı taraması için `ix_outbox_messages_unprocessed` indeksi `WHERE processed_on IS NULL` filtresiyle tanımlıdır.
 
-RabbitMQ ağ doğası gereği bir mesajı nadiren iki kez teslim edebilir (**At-Least-Once Delivery — En Az Bir Kez Teslimat**). Bu tablo, her tüketicinin aynı mesajı yalnızca bir kez işlemesini sağlar.
+---
 
-- **Temel Alanlar:** `message_id` (olayın benzersiz kimliği), `consumer_name` (tüketici servis adı), `processed_at` (işlenme zamanı).
-- **Kritik Anahtar Kuralı:** **Composite PK (Birleşik Birincil Anahtar): `(message_id, consumer_name)`**.
-- **Neden Birleşik Anahtar?** Aynı olay hem "Bildirim Tüketicisi" hem de "Denetim Tüketicisi" tarafından ayrı ayrı işlenebilir; ancak aynı tüketici aynı `message_id` değerini ikinci kez kaydetmeye kalktığında veritabanı anahtar çakışmasıyla bunu anında engeller.
-
-### 8. `fraud_logs` (Dolandırıcılık Denetim Kayıtları)
+### 7. `fraud_logs` (Dolandırıcılık Denetim Kayıtları)
 
 **Fraud Detection (Dolandırıcılık Tespiti)** değerlendirmelerinin şeffaf denetim geçmişini tutar.
 
-- **Temel Alanlar:** `id` (PK), `transaction_id` (FK -> `transactions`, reddedilen işlemler için boş olabilir), `user_id`, `risk_score` (0.00 – 1.00 arası risk puanı), `decision` (`ALLOW` — İzin Ver, `BLOCK` — Engelle, `FALLBACK_ALLOW` / `FALLBACK_REVIEW` — Yedek Plan Kararı), `is_fallback` (**Fallback — Yedek Plan** kullanıldı mı?), `model_version`, `latency_ms` (yanıt süresi), `correlation_id`, `created_at`.
+| Kolon | Tip | Kısıtlar / Notlar |
+| --- | --- | --- |
+| `id` | `UUID` | **PK** (`pk_fraud_logs`) |
+| `transaction_id` | `UUID` | `NOT NULL`, FK → `transactions(id)` (`ON DELETE RESTRICT`) |
+| `risk_score` | `NUMERIC(5,4)` | `NOT NULL` (`0.0000` – `1.0000`) |
+| `decision` | `VARCHAR(32)` | `NOT NULL` (`Approve`, `Review`, `Reject`) |
+| `model_version` | `VARCHAR(64)` | `NOT NULL` |
+| `features_snapshot` | `JSONB` | `NOT NULL`, değerlendirme anındaki öznitelik anlık görüntüsü |
+| `is_fallback` | `BOOLEAN` | `NOT NULL`, **Fallback (Yedek Plan)** kullanıldı mı? |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, UTC |
+
+---
+
+### 8. `processed_messages` (İşlenmiş Mesajlar — Planlı, Week 08)
+
+RabbitMQ ağ doğası gereği bir mesajı nadiren iki kez teslim edebilir (**At-Least-Once Delivery — En Az Bir Kez Teslimat**). Week 08'de eklenecek bu tablo, **Composite PK (Birleşik Birincil Anahtar): `(message_id, consumer_name)`** ile her tüketicinin aynı mesajı yalnızca bir kez işlemesini garanti edecektir.
+
+---
+
+## İndeks ve Yabancı Anahtar (Foreign Key) Özeti
+
+### İndeksler
+
+| Tablo | İndeks Adı | Kolon(lar) | Tür / Filtre |
+| --- | --- | --- | --- |
+| `users` | `ux_users_email` | `email` | UNIQUE |
+| `wallets` | `ux_wallets_wallet_number` | `wallet_number` | UNIQUE |
+| `wallets` | `ix_wallets_user_id` | `user_id` | B-Tree |
+| `transactions` | `ux_transactions_idempotency_key` | `idempotency_key` | UNIQUE |
+| `transactions` | `ix_transactions_correlation_id` | `correlation_id` | B-Tree |
+| `transactions` | `ix_transactions_source_wallet_id` | `source_wallet_id` | B-Tree |
+| `transactions` | `ix_transactions_target_wallet_id` | `target_wallet_id` | B-Tree |
+| `ledger_entries` | `ix_ledger_entries_wallet_id_created_at` | `(wallet_id, created_at)` | Composite (Bileşik) B-Tree |
+| `ledger_entries` | `ix_ledger_entries_transaction_id` | `transaction_id` | B-Tree |
+| `idempotency_records` | `ix_idempotency_records_expires_at` | `expires_at` | B-Tree |
+| `idempotency_records` | `ix_idempotency_records_user_id` | `user_id` | B-Tree |
+| `outbox_messages` | `ix_outbox_messages_unprocessed` | `processed_on` | **Partial Index** (`WHERE processed_on IS NULL`) |
+| `fraud_logs` | `ix_fraud_logs_transaction_id` | `transaction_id` | B-Tree |
+
+### Yabancı Anahtarlar (Tamamı `ON DELETE RESTRICT`)
+
+Finansal kayıtların kazara zincirleme silinmesini önlemek için tüm ilişkilerde `ON DELETE RESTRICT` uygulanır:
+
+- `fk_wallets_users_user_id`: `wallets.user_id` → `users.id`
+- `fk_transactions_wallets_source_wallet_id`: `transactions.source_wallet_id` → `wallets.id`
+- `fk_transactions_wallets_target_wallet_id`: `transactions.target_wallet_id` → `wallets.id`
+- `fk_ledger_entries_transactions_transaction_id`: `ledger_entries.transaction_id` → `transactions.id`
+- `fk_ledger_entries_wallets_wallet_id`: `ledger_entries.wallet_id` → `wallets.id`
+- `fk_idempotency_records_users_user_id`: `idempotency_records.user_id` → `users.id`
+- `fk_fraud_logs_transactions_transaction_id`: `fraud_logs.transaction_id` → `transactions.id`
+
+---
+
+## Seed (Başlangıç) Verileri
+
+`DatabaseSeeder` sınıfı yalnızca `Development` (Geliştirme) ortamında uygulama başlangıcında çalışır ve **Idempotent (Tekrar Çalıştırıldığında Aynı Sonucu Veren)** olarak tasarlanmıştır; mevcut kayıtları yeniden eklemez:
+
+| Kayıt | Tablo | Sabit `UUID` | Temel Değerler |
+| --- | --- | --- | --- |
+| Varsayılan Yönetici | `users` | `00000000-0000-0000-0000-00000000a001` | `email = admin@digitalwallet.dev`, `role = Admin`, `PBKDF2-SHA256` (600.000 iterasyon) parola özeti |
+| Sistem Takas Cüzdanı | `wallets` | `00000000-0000-0000-0000-00000000b001` | `wallet_number = SYS-SETTLEMENT-TRY`, `currency_code = TRY`, `is_system_wallet = true`, `user_id = ...a001` |
 
 ---
 
@@ -88,11 +224,11 @@ RabbitMQ ağ doğası gereği bir mesajı nadiren iki kez teslim edebilir (**At-
 
 ```text
 users (1) --------< (N) wallets (1) --------< (N) ledger_entries
-                                                      ^
-                                                      | (N)
-                                                 transactions (1)
-                                                      |
-                                                      +----< (0..N) fraud_logs
+  |                                                  ^
+  |                                                  | (N)
+  +----< (N) idempotency_records                transactions (1)
+                                                     |
+                                                     +----< (0..N) fraud_logs
 ```
 
-- `idempotency_records`, `outbox_messages` ve `processed_messages` tabloları sistemin tekrarlı istek koruması ve güvenilir dağıtık mesajlaşma omurgasını destekler.
+- `outbox_messages` tablosu domain olaylarının RabbitMQ kuyruğuna güvenilir aktarımını destekler; Week 08'de eklenecek `processed_messages` tablosu tüketici tarafındaki tekil işlemeyi tamamlar.
