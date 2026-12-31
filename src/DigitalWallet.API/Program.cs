@@ -1,5 +1,8 @@
 using System;
+using System.Linq;
+using System.Text.Json;
 using System.Threading;
+using DigitalWallet.API.HealthChecks;
 using DigitalWallet.API.Logging;
 using DigitalWallet.API.Middleware;
 using DigitalWallet.Application;
@@ -8,7 +11,9 @@ using DigitalWallet.Application.Diagnostics;
 using DigitalWallet.Domain.Exceptions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -37,6 +42,15 @@ try
     builder.Services.AddProblemDetails();
     builder.Services.AddOpenApi();
 
+    var defaultConnection = builder.Configuration.GetConnectionString("DefaultConnection");
+    var healthChecksBuilder = builder.Services.AddHealthChecks()
+        .AddCheck<RabbitMqHealthCheck>("rabbitmq", tags: ["ready"]);
+
+    if (!string.IsNullOrWhiteSpace(defaultConnection))
+    {
+        healthChecksBuilder.AddNpgSql(defaultConnection, name: "postgresql", tags: ["ready"]);
+    }
+
     var app = builder.Build();
 
     app.UseMiddleware<CorrelationIdMiddleware>();
@@ -46,6 +60,11 @@ try
     if (app.Environment.IsDevelopment())
     {
         app.MapOpenApi();
+        app.UseSwaggerUI(options =>
+        {
+            options.SwaggerEndpoint("/openapi/v1.json", "DigitalWallet API v1");
+            options.RoutePrefix = "swagger";
+        });
 
         // H3.2.1 & H3.2.2 Doğrulama Uç Noktası (Yalnızca Development ortamında aktiftir)
         app.MapGet("/api/v1/diagnostics/log-test", (
@@ -99,6 +118,30 @@ try
             return Results.Ok(new { result });
         });
     }
+
+    app.MapHealthChecks("/health", new HealthCheckOptions
+    {
+        ResponseWriter = async (context, report) =>
+        {
+            context.Response.ContentType = "application/json; charset=utf-8";
+
+            var response = new
+            {
+                status = report.Status.ToString(),
+                totalDurationMs = Math.Round(report.TotalDuration.TotalMilliseconds, 2),
+                checks = report.Entries.Select(entry => new
+                {
+                    name = entry.Key,
+                    status = entry.Value.Status.ToString(),
+                    durationMs = Math.Round(entry.Value.Duration.TotalMilliseconds, 2),
+                    description = entry.Value.Description
+                })
+            };
+
+            await context.Response.WriteAsync(
+                JsonSerializer.Serialize(response, new JsonSerializerOptions { WriteIndented = true }));
+        }
+    });
 
     app.UseHttpsRedirection();
 
