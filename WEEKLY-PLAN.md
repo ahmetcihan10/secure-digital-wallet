@@ -29,7 +29,7 @@ Bu belge, **Güvenli Dijital Cüzdan Mimarisi (`secure-digital-wallet`)** projes
 ## Faz 2: Veritabanı, Kimlik Doğrulama ve Güvenlik
 
 ### Week 03 — Domain Modelleme, EF Core 10 Konfigürasyonu ve Veritabanı Şeması (`#3`)
-- **Çalışma Dalı:** `feature/w03-domain-database` *(Aktif)*
+- **Çalışma Dalı:** `feature/w03-domain-database` *(develop dalına birleştirildi)*
 - [x] **H3.3.1:** Temel Domain soyutlamaları (`BaseEntity`, `IAggregateRoot`, `IDomainEvent`) ve `Money` / `Currency` Value Object'leri
 - [x] **H3.3.2:** `User` ve `Wallet` entity'lerinin iş kurallarıyla (`Credit`, `Debit`, `Freeze`, `Activate`) kodlanması
 - [x] **H3.3.3:** `Transaction`, değiştirilemez (immutable) `LedgerEntry`, `IdempotencyRecord`, `OutboxMessage` ve `FraudLog` entity'leri
@@ -38,13 +38,13 @@ Bu belge, **Güvenli Dijital Cüzdan Mimarisi (`secure-digital-wallet`)** projes
 - [x] **H3.3.6:** Domain birim testleri, `docs/DATABASE.md` güncellemesi ve `develop` birleştirmesi
 
 ### Week 04 — Kimlik Doğrulama (JWT & RBAC), Cüzdan Yönetimi ve API Güvenliği (`#4`)
-- **Çalışma Dalı:** `feature/w04-auth-wallet-security`
-- [ ] **H3.4.1:** Güvenli parola özetleme (BCrypt/Argon2) ve kullanıcı kayıt (`POST /api/v1/auth/register`) akışı
-- [ ] **H3.4.2:** JWT Access Token, Refresh Token rotasyonu ve RBAC (Rol Tabanlı Yetkilendirme) politikaları
-- [ ] **H3.4.3:** Cüzdan oluşturma, listeleme (IDOR korumalı) ve Admin cüzdan dondurma/aktifleştirme uçları
-- [ ] **H3.4.4:** Rate Limiting (İstek Hız Sınırlama — `429`), CORS ve temel HTTP güvenlik başlıkları
-- [ ] **H3.4.5:** Testcontainers PostgreSQL ile gerçek veritabanı üzerinde Auth, Wallet ve Yetkilendirme entegrasyon testleri
-- [ ] **H3.4.6:** `docs/API-DOCUMENTATION.md` güncellemesi, `main` birleştirmesi ve `v0.1.0-alpha` sürüm etiketi
+- **Çalışma Dalı:** `feature/w04-auth-wallet-security` *(Aktif)*
+- [x] **H3.4.1:** Güvenli parola özetleme (`PBKDF2-SHA256`, 600.000 iterasyon) ve kullanıcı kayıt (`POST /api/v1/auth/register`) akışı
+- [x] **H3.4.2:** JWT Access Token, Refresh Token rotasyonu ve RBAC (Rol Tabanlı Yetkilendirme) politikaları
+- [x] **H3.4.3:** Cüzdan oluşturma, listeleme (IDOR korumalı) ve Admin cüzdan dondurma/aktifleştirme uçları
+- [x] **H3.4.4:** Rate Limiting (İstek Hız Sınırlama — `429`), CORS ve temel HTTP güvenlik başlıkları
+- [x] **H3.4.5:** Testcontainers PostgreSQL ile gerçek veritabanı üzerinde Auth, Wallet ve Yetkilendirme entegrasyon testleri
+- [x] **H3.4.6:** `docs/API-DOCUMENTATION.md` güncellemesi, `main` birleştirmesi ve `v0.1.0-alpha` sürüm etiketi
 
 ---
 

@@ -2,8 +2,8 @@
 
 Bu dosya, projedeki aktif ve yaklaşan görevlerin tek merkezden takip edilmesi için kullanılır.
 
-- **Aktif Hafta:** Week 03 (Domain Modelleme, EF Core 10 Konfigürasyonu ve Veritabanı Şeması)
-- **Aktif Branch (Dal):** `feature/w03-domain-database`
+- **Aktif Hafta:** Week 04 (Kimlik Doğrulama, Cüzdan Yönetimi ve API Güvenliği)
+- **Aktif Branch (Dal):** `feature/w04-auth-wallet-security`
 - **Genel Plan:** [WEEKLY-PLAN.md](WEEKLY-PLAN.md) · [ROADMAP.md](ROADMAP.md)
 
 ## Durum İşaretleri
@@ -66,13 +66,32 @@ Bu dosya, projedeki aktif ve yaklaşan görevlerin tek merkezden takip edilmesi 
 
 ---
 
+## Week 04 — Kimlik Doğrulama (JWT & RBAC), Cüzdan Yönetimi ve API Güvenliği
+
+- [x] **H3.4.1 — Güvenli Parola Özetleme (`PBKDF2-SHA256`) ve Kullanıcı Kayıt Akışı**
+  - `IPasswordHasher` / `Pbkdf2PasswordHasher` (`PBKDF2-SHA256$600000$...`, `FixedTimeEquals`) ve `DatabaseSeeder` uyumu
+  - `RegisterUserCommand` (`POST /api/v1/auth/register`), `ConflictException` (`409 Conflict`)
+- [x] **H3.4.2 — JWT Access Token, Refresh Token Rotasyonu ve RBAC (Rol Tabanlı Yetkilendirme)**
+  - `ITokenService` / `JwtTokenService`, `ICurrentUserService`, `LoginCommand`, `RefreshTokenCommand`, `RevokeTokenCommand`
+  - `AuthorizationPolicies` (`AdminOnly`, `ActiveUser`) ve `AuthController`
+- [x] **H3.4.3 — IDOR Korumalı Cüzdan Yönetimi ve Admin Dondurma/Aktifleştirme**
+  - `CreateWalletCommand`, `GetMyWalletsQuery`, `GetWalletByIdQuery` (IDOR → `403 Forbidden`), `FreezeWalletCommand`, `ActivateWalletCommand` ve `WalletsController`
+- [x] **H3.4.4 — Rate Limiting (`429`), CORS, HTTP Güvenlik Başlıkları ve Middleware Sırası**
+  - `RateLimitingExtensions` (`auth` ve `api` politikaları, `429` + `Retry-After` + `ProblemDetails`), `SecurityExtensions` (`DefaultCors`) ve `SecurityHeadersMiddleware`
+- [x] **H3.4.5 — Testcontainers PostgreSQL Integration (Entegrasyon) Testleri**
+  - `CustomWebApplicationFactory` (`postgres:16-alpine`), `AuthIntegrationTests`, `WalletSecurityIntegrationTests` (IDOR & RBAC), `RateLimitingAndHeadersIntegrationTests`
+- [x] **H3.4.6 — API ve Proje Dokümantasyonu Güncellemesi**
+  - `docs/API-DOCUMENTATION.md`, `TASKS.md`, `WEEKLY-PLAN.md` ve `README.md` güncellemeleri
+
+---
+
 ## Sonraki Haftalar (Özet Bekleyenler)
 
 Aşağıdaki fazlar sırayla ayrıntılandırılacaktır:
 
 - [x] **Week 02:** Gözlemlenebilirlik, Docker konteyner doğrulaması, **Correlation ID (İlişkilendirme Kimliği)** ve merkezi hata yönetimi
 - [x] **Week 03:** Saf Domain katmanı, EF Core 10 veritabanı şeması, `InitialCreate` ve System Settlement Wallet başlangıç verisi
-- [ ] **Week 04:** Kimlik doğrulama (JWT & RBAC), cüzdan yönetimi ve API güvenliği
+- [x] **Week 04:** Kimlik doğrulama (JWT & RBAC), IDOR korumalı cüzdan yönetimi, Rate Limiting (`429`), CORS, güvenlik başlıkları ve Testcontainers entegrasyon testleri
 - [ ] **Week 05–06:** **Immutable Double-Entry Ledger (Sonradan Değiştirilemeyen Çift Kayıtlı Muhasebe Defteri)**, **Pessimistic Locking (Kötümser Kilitleme)** ve **Idempotency (Aynı İsteğin Tekrarlanmasına Karşı Koruma)**
 - [ ] **Week 07–08:** **Outbox Pattern (Giden Kutusu Deseni)**, RabbitMQ tüketicileri ve **DLQ (Dead Letter Queue — Ölü Mektup Kuyruğu)**
 - [ ] **Week 09–10:** Python FastAPI **Fraud Detection (Dolandırıcılık Tespiti)** servisi, **Circuit Breaker (Devre Kesici)** ve **Fallback (Yedek Plan)**

@@ -6,7 +6,7 @@
 ![Python FastAPI](https://img.shields.io/badge/ML%20Service-FastAPI%20%7C%20XGBoost-009688?logo=fastapi&logoColor=white)
 ![React TypeScript](https://img.shields.io/badge/Frontend-React%2018%20%7C%20TypeScript-61DAFB?logo=react&logoColor=black)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Active%20Development%20(W02)-2ea44f)
+![Status](https://img.shields.io/badge/Status-Active%20Development%20(W04)-2ea44f)
 
 Dağıtık sistemlerde **güçlü veri tutarlılığı (Strong Consistency)** sağlayan, çift taraflı değiştirilemez muhasebe defteri (**Immutable Double-Entry Ledger**) ile para transferi gerçekleştiren ve makine öğrenmesi tabanlı gerçek zamanlı **Fraud Detection** uygulayan modern bir dijital cüzdan mimarisidir.
 
@@ -164,9 +164,9 @@ dotnet build && dotnet test
 | Hafta | Kapsam | Durum | Görev Kartı |
 | :--- | :--- | :--- | :--- |
 | **W01** | Proje Altyapısı, Clean Architecture & Docker | ✅ Tamamlandı | [#1](https://github.com/ahmetcihan10/secure-digital-wallet/issues/1) |
-| **W02** | Observability (Serilog, Seq, Correlation ID, ProblemDetails) | 🔄 Aktif | [#2](https://github.com/ahmetcihan10/secure-digital-wallet/issues/2) |
-| **W03** | Domain Modelleme, EF Core 10 & PostgreSQL Şeması | ⏳ Bekliyor | [#3](https://github.com/ahmetcihan10/secure-digital-wallet/issues/3) |
-| **W04** | JWT Auth, RBAC, Cüzdan Yönetimi & Rate Limiting (`v0.1.0-alpha`) | ⏳ Bekliyor | [#4](https://github.com/ahmetcihan10/secure-digital-wallet/issues/4) |
+| **W02** | Observability (Serilog, Seq, Correlation ID, ProblemDetails) | ✅ Tamamlandı | [#2](https://github.com/ahmetcihan10/secure-digital-wallet/issues/2) |
+| **W03** | Domain Modelleme, EF Core 10 & PostgreSQL Şeması | ✅ Tamamlandı | [#3](https://github.com/ahmetcihan10/secure-digital-wallet/issues/3) |
+| **W04** | JWT Auth, RBAC, Cüzdan Yönetimi & Rate Limiting (`v0.1.0-alpha`) | ✅ Tamamlandı | [#4](https://github.com/ahmetcihan10/secure-digital-wallet/issues/4) |
 | **W05** | Deposit/Withdraw, Immutable Ledger & Pessimistic Locking | ⏳ Bekliyor | [#5](https://github.com/ahmetcihan10/secure-digital-wallet/issues/5) |
 | **W06** | Idempotency, Double-Spending & Concurrency Testleri | ⏳ Bekliyor | [#6](https://github.com/ahmetcihan10/secure-digital-wallet/issues/6) |
 | **W07** | Outbox Pattern & Background Worker | ⏳ Bekliyor | [#7](https://github.com/ahmetcihan10/secure-digital-wallet/issues/7) |
