@@ -3,6 +3,9 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using DigitalWallet.API.HealthChecks;
+using DigitalWallet.API.Authorization;
+using DigitalWallet.API.Extensions;
+using DigitalWallet.API.Services;
 using DigitalWallet.API.Logging;
 using DigitalWallet.API.Middleware;
 using DigitalWallet.Application;
@@ -40,6 +43,12 @@ try
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddHttpContextAccessor();
+    builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+    // Zorunlu alan doğrulamasını FluentValidation (ValidationBehavior) yapar; böylece hata yanıtı biçimi tek tip kalır.
+    builder.Services.AddControllers(options =>
+        options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
+    builder.Services.AddJwtAuthentication();
+    builder.Services.AddAuthorization(AuthorizationPolicies.Configure);
     builder.Services.AddSingleton<ICorrelationContextAccessor, CorrelationContextAccessor>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
     builder.Services.AddProblemDetails();
@@ -64,9 +73,11 @@ try
         await seeder.SeedAsync();
     }
 
+    app.UseExceptionHandler();
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
-    app.UseExceptionHandler();
+    app.UseAuthentication();
+    app.UseAuthorization();
 
     if (app.Environment.IsDevelopment())
     {
@@ -129,6 +140,8 @@ try
             return Results.Ok(new { result });
         });
     }
+
+    app.MapControllers();
 
     app.MapHealthChecks("/health", new HealthCheckOptions
     {

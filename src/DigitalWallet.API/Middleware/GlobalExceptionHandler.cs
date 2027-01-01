@@ -114,6 +114,12 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 concurrencyException.Message,
                 null
             ),
+            ConflictException conflictException => (
+                StatusCodes.Status409Conflict,
+                "Çakışma",
+                conflictException.Message,
+                null
+            ),
             DomainException domainException => (
                 StatusCodes.Status400BadRequest,
                 "İş Kuralı Hatası",

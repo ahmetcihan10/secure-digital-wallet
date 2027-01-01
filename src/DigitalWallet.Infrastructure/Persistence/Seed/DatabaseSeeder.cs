@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+using DigitalWallet.Application.Common.Interfaces;
 using DigitalWallet.Domain.Entities;
 using DigitalWallet.Domain.Enums;
 using DigitalWallet.Domain.ValueObjects;
@@ -25,18 +25,17 @@ public sealed class DatabaseSeeder
     // Production'da admin hesabı bu şifreyle ASLA oluşturulmamalıdır.
     private const string DevelopmentAdminPassword = "Dev!Admin#Wallet2026";
 
-    // PBKDF2 parametreleri (OWASP 2023 önerisi: HMAC-SHA256 için ≥ 600.000 iterasyon).
-    private const int Pbkdf2Iterations = 600_000;
-    private const int SaltSizeBytes = 16;
-    private const int HashSizeBytes = 32;
-    private const string HashFormatPrefix = "PBKDF2-SHA256";
-
     private readonly ApplicationDbContext _dbContext;
+    private readonly IPasswordHasher _passwordHasher;
     private readonly ILogger<DatabaseSeeder> _logger;
 
-    public DatabaseSeeder(ApplicationDbContext dbContext, ILogger<DatabaseSeeder> logger)
+    public DatabaseSeeder(
+        ApplicationDbContext dbContext,
+        IPasswordHasher passwordHasher,
+        ILogger<DatabaseSeeder> logger)
     {
         _dbContext = dbContext;
+        _passwordHasher = passwordHasher;
         _logger = logger;
     }
 
@@ -59,7 +58,7 @@ public sealed class DatabaseSeeder
 
         var admin = User.Create(
             AdminEmail,
-            HashPassword(DevelopmentAdminPassword),
+            _passwordHasher.Hash(DevelopmentAdminPassword),
             AdminFullName,
             UserRole.Admin,
             AdminUserId);
@@ -91,26 +90,5 @@ public sealed class DatabaseSeeder
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Seed: Sistem settlement cüzdanı oluşturuldu ({WalletNumber}).", SettlementWalletTryNumber);
-    }
-
-    /// <summary>
-    /// Format: <c>PBKDF2-SHA256$iterasyon$saltBase64$hashBase64</c>
-    /// </summary>
-    internal static string HashPassword(string password)
-    {
-        var salt = RandomNumberGenerator.GetBytes(SaltSizeBytes);
-        var hash = Rfc2898DeriveBytes.Pbkdf2(
-            password,
-            salt,
-            Pbkdf2Iterations,
-            HashAlgorithmName.SHA256,
-            HashSizeBytes);
-
-        return string.Join(
-            '$',
-            HashFormatPrefix,
-            Pbkdf2Iterations.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            Convert.ToBase64String(salt),
-            Convert.ToBase64String(hash));
     }
 }

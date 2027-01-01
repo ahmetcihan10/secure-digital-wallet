@@ -1,6 +1,7 @@
 using DigitalWallet.Application.Common.Interfaces;
 using DigitalWallet.Infrastructure.Persistence;
 using DigitalWallet.Infrastructure.Persistence.Seed;
+using DigitalWallet.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +27,11 @@ public static class DependencyInjection
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<DatabaseSeeder>();
+
+        // H3.4.1 / H3.4.2: Parola özetleme ve JWT. SecretKey yalnızca User Secrets / ortam değişkeninden gelir.
+        services.AddOptions<JwtSettings>().Bind(configuration.GetSection(JwtSettings.SectionName));
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
 
         return services;
     }
