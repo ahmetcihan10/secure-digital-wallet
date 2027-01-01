@@ -1,13 +1,16 @@
+using DigitalWallet.API.Extensions;
 using DigitalWallet.Application.Features.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DigitalWallet.API.Controllers;
 
 [ApiController]
 [Route("api/v1/auth")]
 [Produces("application/json")]
+[EnableRateLimiting(RateLimitPolicies.Auth)]
 public sealed class AuthController : ControllerBase
 {
     private readonly ISender _sender;

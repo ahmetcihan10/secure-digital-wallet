@@ -49,6 +49,8 @@ try
         options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
     builder.Services.AddJwtAuthentication();
     builder.Services.AddAuthorization(AuthorizationPolicies.Configure);
+    builder.Services.AddAppRateLimiting(builder.Configuration);
+    builder.Services.AddAppCors(builder.Configuration);
     builder.Services.AddSingleton<ICorrelationContextAccessor, CorrelationContextAccessor>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
     builder.Services.AddProblemDetails();
@@ -73,11 +75,14 @@ try
         await seeder.SeedAsync();
     }
 
-    app.UseExceptionHandler();
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseSerilogRequestLogging();
+    app.UseExceptionHandler();
+    app.UseMiddleware<SecurityHeadersMiddleware>();
+    app.UseCors(SecurityExtensions.DefaultCorsPolicy);
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseRateLimiter();
 
     if (app.Environment.IsDevelopment())
     {
